@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed beats taste on weekdays</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+/* ===== SPACING KNOBS: change these numbers to adjust the layout ===== */
+--controls-width:600px;       /* total width of the dropdown area and the big numbers */
+--controls-gap-x:2rem;        /* horizontal gap between the two columns (dropdowns AND numbers) */
+--space-after-group:1.6rem;   /* extra space under the "Group by" dropdown */
+--space-before-numbers:.4rem; /* space between the two bottom dropdowns and the big numbers */
+--quote-gap:1rem;             /* space between play button, quote and byline */
+--play-size:56px;             /* size of the round play button */
+--menu-shadow-color:#CBCED4;  /* colour of the soft shadow around every dropdown menu */
+--menu-shadow-blur:8px;       /* blur of that shadow (try 5px to 10px) */
+--hero-pad-top:clamp(76px,6vw,92px); /* space above the page content (the top Download button uses it too) */
+/* =================================================================== */
+--ink:#0d0d0f;--mute:#55585f;--soft:#80838a;--line:#cdced6;--dot:#CCD0D8;--hi:#ED8A00;--hi2:#CC02BE;--dim:#F4F4F4;--serif:Lora,Georgia,"Times New Roman",serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.bar{position:absolute;z-index:25;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(24px,6.8vw,110px);border-bottom:1px solid #ececf0;font-size:13px;color:var(--mute)}
+.crumb span{margin:0 .55em;color:#b5b7bd}.crumb b{font-weight:500;color:var(--ink)}
+.bar .right{display:flex;align-items:center;gap:1.6rem}.note{margin:0;color:var(--mute);text-decoration:underline;text-decoration-color:#CBCED4;text-underline-offset:3px;transition:color .2s,text-decoration-color .2s}.note:hover{color:var(--ink);text-decoration-color:var(--ink)}.note:focus-visible{outline:2px solid var(--hi);outline-offset:4px}
+.menu{position:relative;width:30px;height:20px;padding:0;border:0;background:none;cursor:pointer}
+.menu::before,.menu::after{content:"";position:absolute;left:0;right:0;height:1.5px;background:var(--ink)}
+.menu::before{top:4px}.menu::after{top:14px}
+.hero{position:relative;min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:3vw;padding:var(--hero-pad-top) clamp(24px,6.8vw,110px) clamp(32px,5vw,72px)}.copy{align-self:start}.nb{white-space:nowrap}
+.menu:focus-visible,select:focus-visible,.dot:focus-visible{outline:2px solid var(--hi);outline-offset:4px}
+.eyebrow{margin:0;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.eyebrow span{margin:0 .55em;font-weight:300}
+h1{margin:.4em 0 .55em;font-family:var(--serif);font-weight:500;font-size:clamp(2.6rem,5.4vw,5.2rem);line-height:1.08;letter-spacing:-.01em;max-width:10.5em}
+.sub{margin:0;max-width:31em;font-size:clamp(1rem,1.3vw,1.2rem);line-height:1.65;color:var(--mute)}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem var(--controls-gap-x);margin-top:2.6rem;width:min(100%,var(--controls-width))}
+.f-group{grid-column:1/-1;width:calc(50% - var(--controls-gap-x)/2);margin-bottom:var(--space-after-group)}
+.field label{display:block;margin-bottom:.15rem;font-size:13px;color:var(--soft)}
+select{display:block;width:100%;padding:.55rem 1.8rem .55rem 0;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%2380838a' stroke-width='1.5'%3E%3Cpath d='M1 1.5l7 7 7-7'/%3E%3C/svg%3E") no-repeat right .1rem center;font:inherit;font-size:1.15rem;color:var(--ink);appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis}
+.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem var(--controls-gap-x);width:min(100%,var(--controls-width));margin-top:var(--space-before-numbers);min-height:calc(clamp(3.6rem,7vw,6.6rem) + 2.2rem);transition:opacity .5s ease}.readout.pre{opacity:0}
+.blk{animation:fade .4s both}
+.num{font-family:var(--serif);font-weight:400;font-size:clamp(3.6rem,7vw,6.6rem);line-height:1}
+.cap{display:flex;align-items:center;gap:.5em;max-width:16em;margin-top:.55rem;font-size:.95rem;color:var(--mute)}
+.sw{flex:none;width:.7em;height:.7em;border-radius:50%}
+.stagewrap{justify-self:center;width:min(100%,86vh)}.stage{position:relative;width:100%;aspect-ratio:1/1}
+.dot{position:absolute;left:0;top:0;width:100px;height:100px;padding:0;border:0;background:none;cursor:pointer;transition:transform 550ms cubic-bezier(.22,.61,.36,1);will-change:transform}
+.dot i{display:block;width:100%;height:100%;border-radius:50%;background:var(--dot);transition:background-color 300ms ease,transform 180ms ease,box-shadow 180ms ease}
+.dot.hi i{background:var(--hi)}
+.dot.hi2 i{background:var(--hi2)}
+.dot.dim i{background:var(--dim);box-shadow:inset 0 0 0 1px #ebebeb}
+.dot:hover i,.dot:focus-visible i{transform:scale(1.15);box-shadow:0 0 0 2px rgba(13,13,15,.55)}
+.lbl{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:13px;color:var(--mute);animation:fade .4s .2s both}
+.lbl b{margin-left:.5em;font-weight:600;color:var(--ink)}
+.quote{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:var(--quote-gap);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.quote.on{opacity:1;transition:opacity .4s .35s}
+.quote blockquote{margin:0;font-family:var(--serif);font-style:italic;font-weight:400;font-size:var(--fs,26px);line-height:1.35}
+.quote p{margin:0;font-size:13px;color:var(--mute)}.quote .why{margin-top:.2rem;color:var(--soft)}
+.hint{margin:.7rem 0 0;text-align:right;font-style:italic;font-size:13px;color:var(--soft)}
+.dot.speaker i{box-shadow:0 0 0 2.5px var(--ink)}
+.play{position:relative;display:grid;place-items:center;width:var(--play-size);height:var(--play-size);padding:0;border:1.5px solid var(--ink);border-radius:50%;background:#fff;cursor:pointer;pointer-events:auto;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:background-color .2s,transform .2s,box-shadow .2s}
+.play svg{display:block;margin-left:2px}
+.play:hover{background:var(--ink);transform:scale(1.06);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.play:hover path{stroke:#fff}
+.play:active{transform:scale(.97)}
+.play:focus-visible{outline:2px solid var(--hi);outline-offset:4px}
+.play::after{content:attr(data-tip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:6px 10px;border-radius:999px;background:var(--ink);color:#fff;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+.play.tipped::after{opacity:1}
+body{overflow-x:hidden}
+.dd{position:relative}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;padding:.55rem 0;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:none;font:inherit;font-size:1.15rem;color:var(--ink);text-align:left;cursor:pointer}
+.dd-btn svg{flex:none;transition:transform .2s}.dd-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+.dd-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-btn:focus-visible,.pill:focus-visible{outline:2px solid var(--hi);outline-offset:4px}
+.dd-menu{position:absolute;z-index:30;top:calc(100% + 8px);left:0;min-width:100%;margin:0;padding:6px;list-style:none;background:#fff;border-radius:12px;box-shadow:0 0 var(--menu-shadow-blur) var(--menu-shadow-color);font-size:15px}
+.dd-menu.right{left:auto;right:0}
+.dd-menu li{padding:10px 14px;border-radius:8px;cursor:pointer;white-space:nowrap;outline:none}
+.dd-menu li:hover,.dd-menu li:focus{background:#f4f4f6}
+.dd-menu li[aria-selected=true]{font-weight:600}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:130px;height:35px;padding:0;border:1.5px solid #CBCED4;border-radius:999px;background:#fff;color:#CBCED4;font:inherit;font-size:15px;cursor:pointer;transition:color .2s,border-color .2s}
+.pill:hover,.pill[aria-expanded=true]{color:var(--ink);border-color:var(--ink)}
+.dl-top{position:absolute;top:var(--hero-pad-top);right:clamp(24px,6.8vw,110px);z-index:20}
+.stories{padding:40px 24px 90px;overflow-x:clip}
+.story{max-width:780px;margin:0 auto;padding:110px 0 30px}
+.story h2{margin:0 0 .6em;font-family:var(--serif);font-weight:500;font-size:clamp(2rem,3.4vw,2.9rem);line-height:1.22}
+.story .ins{margin:0 0 1em;font-size:1.1rem;line-height:1.7;color:var(--mute)}
+.story h3{margin:2.2rem 0 1.4rem;font-weight:500;font-size:clamp(1.15rem,1.8vw,1.6rem)}
+.story .chart svg{display:block;width:100%;height:auto;overflow:visible}
+.story .wide{width:min(1000px,calc(100vw - 48px));position:relative;left:50%;transform:translateX(-50%)}
+.story .dl{width:max-content;margin:1.6rem 0 0 auto}
+.tdot{opacity:0;transform:translateY(14px) scale(.4);transform-box:fill-box;transform-origin:center;transition:opacity .4s ease,transform .4s cubic-bezier(.3,1.4,.5,1);transition-delay:var(--d,0ms)}
+.in .tdot{opacity:1;transform:none}
+.mk{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s cubic-bezier(.4,0,.2,1);transition-delay:var(--d,0ms)}
+.in .mk{stroke-dashoffset:0}
+.wipe{clip-path:inset(0 100% 0 0);transition:clip-path 1.8s cubic-bezier(.4,0,.2,1)}
+.in .wipe{clip-path:inset(0 0 0 0)}
+.sk-lab{opacity:0;transition:opacity .6s ease .3s}.in .sk-lab{opacity:1}
+@media print{.bar,.dl-top,.dl,.controls,.hint{display:none!important}.story{break-inside:avoid;padding-top:40px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.mk{stroke-dashoffset:0}.wipe{clip-path:none}.tdot,.sk-lab{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tdot{transition:none;opacity:1;transform:none}.mk{transition:none;stroke-dashoffset:0}.wipe{transition:none;clip-path:none}.sk-lab{transition:none;opacity:1}}
+.tip{position:fixed;left:0;top:0;z-index:15;padding:10px 14px;background:rgba(255,255,255,.85);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid #e1e1e6;box-shadow:0 10px 30px rgba(0,0,0,.07);font-size:15px;line-height:1.35;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.tip.on{opacity:1}.tip b{display:block;font-size:inherit;font-weight:600}
+.seg:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.foot{width:min(780px,calc(100% - 48px));margin:0 auto;padding:22px 0 56px;border-top:1px solid #ececf0;font-size:13px;color:var(--soft)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.card{position:fixed;left:0;top:0;z-index:10;width:min(272px,calc(100vw - 24px));padding:16px 20px 10px;background:rgba(255,255,255,.85);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid #e1e1e6;box-shadow:0 10px 30px rgba(0,0,0,.07);font-size:14px;opacity:0;pointer-events:none;transition:opacity .15s}
+.card.on{opacity:1}
+.card h4{margin:0 0 6px;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#5a5d64}
+.row{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid #e6e6ea}
+.row b{font-weight:600}.row span{text-align:right}
+@media (max-width:860px){.hero{grid-template-columns:1fr;gap:2rem}.stagewrap{width:100%}.controls{grid-template-columns:1fr}.f-group{width:100%}.crumb{display:none}.bar{justify-content:flex-end}}
+@media (prefers-reduced-motion:reduce){.dot,.dot i{transition:none}.lbl,.blk{animation:none}.quote,.quote.on{transition:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <nav class="crumb" aria-label="Breadcrumb">Studies<span>/</span><b>How people decide on their morning coffee</b></nav>
+  <div class="right"><a class="note" href="https://evycheung.github.io/insights-reveal-prototype/insights-reveal-case-study.pdf" target="_blank" rel="noopener">Read the case study</a><button class="menu" aria-label="Menu"></button></div>
+</header>
+<main class="hero">
+  <div class="dl-top dd" id="dd-top"></div>
+  <section class="copy">
+    <p class="eyebrow">Analysis<span>|</span>Coffee survey</p>
+    <h1>Speed beats <span class="nb">taste on weekdays</span></h1>
+    <p class="sub">We asked 40 people why they choose the coffee they do on a weekday morning. Nearly half say speed, more than twice as many as say taste.</p>
+    <div class="controls">
+      <div class="field f-group"><label for="group">Group by</label><select id="group"></select></div>
+      <div class="field"><label for="reason">Highlight main reason</label><select id="reason"></select></div>
+      <div class="field" id="cfield" hidden><label for="compare">Compare with</label><select id="compare"></select></div>
+    </div>
+    <div class="readout" id="readout" aria-live="polite"></div>
+  </section>
+  <div class="stagewrap">
+    <section class="stage" id="stage" aria-label="40 survey participants, one dot each">
+      <div id="dots"></div><div id="labels"></div>
+      <div class="quote" id="quote" aria-live="polite"></div>
+    </section>
+    <p class="hint" id="hint">Click a dot to read their quote</p>
+  </div>
+</main>
+<div class="stories">
+  <section class="story" id="s-time">
+    <h2>Nearly half spend under 5 minutes on their weekday morning coffee</h2>
+    <p class="ins">19 of 40 participants spend under five minutes, and 31 spend under ten. Mornings are tight, so the coffee has to fit the clock.</p>
+    <h3>Time spent on weekday morning coffee, in minutes (n=40)</h3>
+    <div class="chart" id="c-time"></div><div class="dl dd"></div>
+  </section>
+  <section class="story" id="s-sankey">
+    <h2>2 in 5 switch coffee sources on weekends, mostly heading to cafés</h2>
+    <p class="ins">16 of 40 people change where they get their coffee at the weekend, and 10 of those 16 end up in a café. The weekday routine is built for speed; the weekend one for the ritual.</p>
+    <h3>Weekday vs. weekend coffee source per participant (n=40)</h3>
+    <div class="chart wide" id="c-sankey"></div><div class="dl dd"></div>
+  </section>
+  <section class="story" id="s-spend">
+    <h2>Half of people buy café coffee, and they account for 84% of the spend</h2>
+    <p class="ins">The <span id="n-cafe"></span> people who buy café coffee spend about €<span id="avg-c"></span> a month on average, against €<span id="avg-n"></span> for everyone else. A small group drives most of the spend.</p>
+    <h3>Share of people vs. share of monthly spending</h3>
+    <div class="chart" id="c-spend"></div><div class="dl dd"></div>
+  </section>
+</div>
+<footer class="foot">Concept built with fictional data</footer>
+<div class="card" id="card" role="tooltip"></div>
+<script>
+/* Compact copy of the 40-participant dataset (fictional). Each row: id, name, age, country, context, main reason, weekday source, weekend source, weekday minutes, quote. Numbers index into "f". */
+const RAW={"f":{"age":["18-24","25-34","35-44","45-54","55+"],"country":["Australia","Canada","Belgium","UK","US"],"ctx":["Parent or caregiver","Hybrid","Works from home","Commutes to office","Student","Shift worker"],"reason":["Price awareness","Speed and convenience","Caffeine for focus","Other / unclassified","Taste ritual","Sustainability","Social or habit pressure"],"src":["Home machine (espresso or pod)","Office machine","Filter or drip at home","Café on the way","Instant"],"min":["Under 2","2 to 4","5 to 9","10 to 14","15 to 29","30 or more"]},"rows":[["P01","Priya P.",2,0,0,0,0,3,2,"A machine at home saves me a fortune. Café is a treat.",23,4,26],["P02","Ines R.",2,1,1,1,1,3,1,"At the office it's whatever the machine gives me, fast.",15,3,17],["P03","Theo H.",1,2,2,2,2,2,2,"It's not about flavour at 8am. It's about being able to think.",15,8,2],["P04","Maya B.",3,3,1,1,0,0,1,"One button, one cup, then my first call. That's it.",77,6,5],["P05","Pieter B.",0,3,1,1,1,3,1,"I'm late most mornings, so fastest coffee wins.",3,0,33],["P06","Amara F.",1,2,0,1,0,0,1,"With kids to get out, coffee has to take two minutes.",77,8,3],["P07","Zoe K.",2,2,0,1,0,0,1,"Weekdays, I want whatever gets me out the door in four minutes.",37,10,2],["P08","Elise M.",3,2,3,0,3,3,3,"I count what it costs me, yet I keep buying it.",6,68,21],["P09","Kai T.",2,4,0,1,0,0,1,"Pod machine. I can't wait for anything before school drop-off.",9,11,2],["P10","Ruth W.",1,2,3,2,3,3,3,"I need it to think, so I queue at the café.",26,75,23],["P11","Tess E.",4,3,1,1,0,3,1,"Mornings are rushed. Weekends, I go sit in a café.",79,5,15],["P12","Noor C.",3,0,0,3,2,2,5,"I make a pot and drink it slowly while the house wakes.",66,8,3],["P13","Ivo M.",2,4,2,4,2,2,4,"I weigh the beans and time the pour. It's my ritual.",2,7,1],["P14","Hana E.",3,4,1,1,0,0,1,"If it takes more than a couple of steps, I'm skipping it.",5,10,1],["P15","Ravi R.",3,0,3,1,1,0,1,"The office machine is fine. I just need caffeine quickly.",21,2,4],["P16","Nora L.",2,1,0,4,2,2,3,"Ten quiet minutes with a good filter coffee before everyone wakes.",2,9,2],["P17","Yara T.",0,2,3,0,3,3,2,"I watch my budget, so I only buy the small one.",95,54,31],["P18","Sofia W.",2,4,1,1,0,2,1,"Capsule in, cup out. I don't have time for more.",79,11,3],["P19","Jules E.",0,1,4,1,4,0,0,"Instant. Kettle on, spoon in, done before my bus.",9,3,4],["P20","Sam W.",1,3,1,0,3,3,2,"Honestly, I check the price before I check the menu.",87,59,22],["P21","Eva B.",2,2,3,1,1,3,0,"Under two minutes at the office machine, then straight to my desk.",19,2,34],["P22","Wout A.",2,1,1,4,0,2,1,"Saturday is the only day I actually sit down and taste it.",7,6,3],["P23","Omar S.",1,3,5,4,3,3,2,"After my shift I want a coffee that actually tastes good.",23,42,23],["P24","Ellie M.",0,3,1,5,2,2,2,"I use a reusable filter. Less waste matters more than speed.",35,3,1],["P25","Marc K.",1,4,1,4,2,3,4,"I'm happy to wait twenty minutes for a properly brewed cup.",34,4,25],["P26","Ben B.",0,4,4,1,4,0,1,"Instant is fine. Lectures start early, and I'm always late.",13,3,3],["P27","Mira A.",1,3,3,6,3,3,2,"Getting coffee with my colleagues is how our day starts.",83,75,40],["P28","Leo C.",2,4,1,1,1,0,0,"Thirty seconds at the machine and I'm back at my desk.",13,0,3],["P29","Tom S.",0,2,1,4,0,3,2,"I love a good flat white, so I learned to make one.",99,14,28],["P30","Lucas C.",3,3,2,3,0,0,2,"It's just what I do. I've never really thought about why.",97,8,5],["P31","Lena K.",0,4,0,0,0,0,2,"Café coffee cost more than my train pass. I bought a machine.",5,9,6],["P32","Jonas L.",2,2,3,2,3,3,2,"No coffee, no focus. The café on my route solves that.",27,50,38],["P33","Arjun E.",1,4,5,1,4,4,1,"Shift starts early. Instant is the only thing I have time for.",73,5,1],["P34","Finn C.",2,4,3,6,3,3,2,"The whole team grabs coffee together, so I join them.",90,66,23],["P35","Anika C.",0,2,3,2,3,3,3,"I can't start work without it. It switches my brain on.",78,52,29],["P36","Lucia R.",2,3,1,1,0,0,0,"I used to grind beans. Now it's a pod and I'm gone.",71,10,3],["P37","Daan V.",0,0,3,1,1,3,1,"Quick cup at the office, then straight into my first task.",31,0,26],["P38","Owen M.",2,2,2,4,2,3,3,"Working from home means I can finally make it properly.",34,6,36],["P39","Chloé B.",2,2,2,1,0,0,1,"Even at home I want the quickest cup, then straight to work.",45,11,4],["P40","Bo E.",1,3,1,4,2,3,3,"Taste is everything. I'd rather drink less and drink better.",43,8,26]]};
+(()=>{
+const F=RAW.f;
+const P=RAW.rows.map(r=>({id:r[0],name:r[1],age:F.age[r[2]],country:F.country[r[3]],ctx:F.ctx[r[4]],reason:F.reason[r[5]],wd:F.src[r[6]],we:F.src[r[7]],min:F.min[r[8]],quote:r[9],th:r[10],wsp:r[11],esp:r[12]}));
+const $=s=>document.querySelector(s);
+const cv=$('#stage'),dotsWrap=$('#dots'),lblWrap=$('#labels'),card=$('#card'),gSel=$('#group'),rSel=$('#reason'),cSel=$('#compare'),cField=$('#cfield'),out=$('#readout'),quoteEl=$('#quote'),hint=$('#hint');let sel=-1;const HINT='Click a dot to read their quote';
+const PLAY='<button type="button" class="play" aria-label="Play interview clip" data-tip="Interview clip: concept only"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8.443 5.28999L16.09 9.72999C16.4875 9.96082 16.8174 10.292 17.0467 10.6904C17.2761 11.0887 17.3968 11.5403 17.3968 12C17.3968 12.4596 17.2761 12.9113 17.0467 13.3096C16.8174 13.708 16.4875 14.0392 16.09 14.27L8.443 18.71C8.04405 18.9416 7.59111 19.064 7.1298 19.0649C6.66849 19.0657 6.2151 18.945 5.81531 18.7148C5.41552 18.4846 5.08344 18.1532 4.85253 17.7538C4.62162 17.3545 4.50002 16.9013 4.5 16.44V7.55999C4.50002 7.09868 4.62162 6.64552 4.85253 6.24616C5.08344 5.8468 5.41552 5.51534 5.81531 5.28518C6.2151 5.05502 6.66849 4.93428 7.1298 4.93512C7.59111 4.93597 8.04405 5.05836 8.443 5.28999Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="black"/></svg></button>';
+const D=100,START='Speed and convenience';
+const GROUPS={none:{l:'None (Circle)'},age:{l:'Age band',k:'age'},country:{l:'Country',k:'country'},ctx:{l:'Daily context',k:'ctx'},wd:{l:'Weekday coffee source',k:'wd'}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+gSel.innerHTML=Object.entries(GROUPS).map(([v,o])=>`<option value="${v}">${o.l}</option>`).join('');
+const counts={};P.forEach(p=>counts[p.reason]=(counts[p.reason]||0)+1);
+const order=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+rSel.innerHTML='<option value="all">All participants</option>'+order.map(r=>`<option>${esc(r)}</option>`).join('');
+rSel.value=START;
+
+const dots=P.map((p,i)=>{
+  const b=document.createElement('button');b.type='button';b.className='dot';
+  b.setAttribute('aria-label',`${p.name}, main reason: ${p.reason}`);b.innerHTML='<i></i>';dotsWrap.appendChild(b);
+  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(i)});
+  b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
+  b.addEventListener('focus',()=>show(i));b.addEventListener('blur',hide);
+  b.addEventListener('click',e=>{e.stopPropagation();sel===i?closeQ():openQ(i)});
+  return b;
+});
+let tipT;quoteEl.addEventListener('click',e=>{const b=e.target.closest('.play');if(!b)return;e.stopPropagation();b.classList.add('tipped');clearTimeout(tipT);tipT=setTimeout(()=>b.classList.remove('tipped'),2200)});
+document.addEventListener('click',()=>{hide();if(sel>=0)closeQ()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sel>=0)closeQ()});
+addEventListener('scroll',hide,{passive:true});
+
+function ringLayout(W,H){
+  const R=Math.min(W,H)/2-24,sp=R/3.305,d=.61*sp,cx=W/2,cy=H/2,n=[1,6,13,20],pos=[];
+  n.forEach((c,k)=>{for(let j=0;j<c;j++){const a=-Math.PI/2+(k%2?Math.PI/c:0)+j*2*Math.PI/c;pos.push({x:cx+(k?Math.cos(a)*k*sp:0),y:cy+(k?Math.sin(a)*k*sp:0)})}});
+  return{pos,d};
+}
+function layout(){
+  const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  const g=gSel.value,r0=ringLayout(W,H);let pos=r0.pos,d=r0.d,scl=new Array(P.length).fill(1);lblWrap.innerHTML='';
+  if(sel>=0){
+    const Rm=Math.min(W,H)/2;d=.116*(Rm-30);const R=Rm-d*.9-8,ord=[sel,...P.map((_,i)=>i).filter(i=>i!==sel)];pos=new Array(P.length);
+    ord.forEach((pi,k)=>{const a=-Math.PI/2+k*2*Math.PI/P.length;pos[pi]={x:W/2+Math.cos(a)*R,y:H/2+Math.sin(a)*R}});
+    scl[sel]=1.4;quoteEl.style.width=(R-d*1.1)*1.5+'px';quoteEl.style.setProperty('--fs',Math.max(16,Math.min(30,(R-d*1.1)*.12))+'px');
+  }else if(g!=='none'){
+    const k=GROUPS[g].k,m=new Map();
+    P.forEach((p,i)=>{if(!m.has(p[k]))m.set(p[k],[]);m.get(p[k]).push(i)});
+    const ents=[...m.entries()].sort(g==='age'?(a,b)=>a[0].localeCompare(b[0]):(a,b)=>b[1].length-a[1].length);
+    const n=ents.length,cols=n<=3?n:(n===4?2:3),rows=Math.ceil(n/cols),cw=W/cols,ch=H/rows;
+    ents.forEach(([,ix])=>{const c=Math.ceil(Math.sqrt(ix.length)),r=Math.ceil(ix.length/c);d=Math.min(d,(cw-20)/(c*1.25),(ch-56)/(r*1.25))});
+    const pitch=d*1.25;pos=new Array(P.length);
+    ents.forEach(([name,ix],j)=>{
+      const col=j%cols,row=Math.floor(j/cols),cx=cw*col+cw/2,c=Math.ceil(Math.sqrt(ix.length)),top=ch*row+40;
+      ix.forEach((pi,t)=>{const rr=Math.floor(t/c),cnt=Math.min(c,ix.length-rr*c);pos[pi]={x:cx+(t%c-(cnt-1)/2)*pitch,y:top+rr*pitch+d/2}});
+      const l=document.createElement('div');l.className='lbl';l.style.left=cx+'px';l.style.top=(ch*row+10)+'px';
+      l.innerHTML=`${esc(name)}<b>${ix.length}</b>`;lblWrap.appendChild(l);
+    });
+  }
+  dots.forEach((el,i)=>{el.classList.toggle('speaker',i===sel);el.style.transform=`translate(${pos[i].x-D/2}px,${pos[i].y-D/2}px) scale(${d*scl[i]/D})`});
+}
+function buildCompare(){
+  const v=rSel.value,keep=cSel.value;
+  cSel.innerHTML='<option value="none">None</option>'+order.filter(r=>r!==v).map(r=>`<option>${esc(r)}</option>`).join('');
+  cSel.value=[...cSel.options].some(o=>o.value===keep)?keep:'none';
+  cField.hidden=v==='all';ddC.sync();
+}
+const pct=n=>Math.round(n/P.length*100)+'%';
+const blk=(n,t,col)=>`<div class="blk"><div class="num">${pct(n)}</div><div class="cap"><i class="sw" style="background:${col}"></i>${n} of ${P.length} participants</div></div>`;
+function readoutHTML(){
+  const v=rSel.value,c=cSel.value;
+  if(v==='all')return`<div class="blk"><div class="num">${P.length}</div><div class="cap">participants</div></div>`;
+  const n=r=>P.filter(p=>p.reason===r).length;
+  return blk(n(v),v,'var(--hi)')+(c!=='none'?blk(n(c),c,'var(--hi2)'):'');
+}
+function highlight(intro){
+  const v=rSel.value,c=cSel.value,all=v==='all';let a=0,b=0,k=0;
+  dots.forEach((el,i)=>{
+    const r=P[i].reason,ia=!all&&r===v,ib=!all&&c!=='none'&&r===c;
+    if(ia)a++;if(ib)b++;
+    el.classList.toggle('hi',ia);el.classList.toggle('hi2',ib);el.classList.toggle('dim',!all&&!ia&&!ib);
+    el.firstChild.style.transitionDelay=intro&&(ia||ib)?`${k++*28}ms`:'';
+  });
+  if(intro)setTimeout(()=>dots.forEach(el=>el.firstChild.style.transitionDelay=''),1800);
+  if(!intro)out.innerHTML=readoutHTML();out.classList.remove('pre');
+}
+function show(i){
+  if(sel>=0)return;const p=P[i];
+  const rows=[['Name',p.name],['Age',p.age],['Location',p.country],['Routine',p.ctx],['Main reason',p.reason],['Weekday coffee',`${p.wd}, ${p.min} min`]];
+  card.innerHTML='<h4>Profile</h4>'+rows.map(r=>`<div class="row"><b>${r[0]}</b><span>${esc(r[1])}</span></div>`).join('');
+  const r=dots[i].getBoundingClientRect(),w=card.offsetWidth,h=card.offsetHeight;
+  let x=r.right+12;if(x+w>innerWidth-12)x=r.left-w-12;if(x<12)x=Math.max(12,(innerWidth-w)/2);
+  const y=Math.min(Math.max(12,r.top+r.height/2-h/2),innerHeight-h-12);
+  card.style.transform=`translate(${x}px,${y}px)`;card.classList.add('on');
+}
+function openQ(i){
+  const p=P[i];sel=i;hide();
+  quoteEl.innerHTML=PLAY+`<blockquote>“${esc(p.quote.replace(/'/g,'’'))}”</blockquote><div class="by"><p class="who">${esc(p.name)} · ${esc(p.age.replace('-','–'))} · ${esc(p.country)} · ${esc(p.ctx)}</p><p class="why">Main reason: ${esc(p.reason)}</p></div>`;
+  quoteEl.classList.add('on');hint.textContent='Click anywhere to close';layout();
+}
+function closeQ(){sel=-1;quoteEl.classList.remove('on');hint.textContent=HINT;layout()}
+function hide(){card.classList.remove('on')}
+
+gSel.addEventListener('change',()=>{sel>=0?closeQ():layout()});
+rSel.addEventListener('change',()=>{if(sel>=0)closeQ();buildCompare();highlight()});
+cSel.addEventListener('change',()=>{if(sel>=0)closeQ();highlight()});
+
+/* ===== COLOUR KNOBS: change the hex codes here and everything (hero dots, charts, exported cards) follows ===== */
+const PAL={
+  c1:'#F48E00',   /* colour 1: highlight in the hero, Instant (Sankey), time dots, café dots */
+  c2:'#CC02BE',   /* colour 2: compare in the hero, Office machine (Sankey), spend bar */
+  c3:'#1B4FC1',   /* colour 3: Filter or drip at home (Sankey) */
+  c4:'#7B35FC',   /* colour 4: Café on the way (Sankey) */
+  c5:'#1BDAB7',   /* colour 5: Home machine (Sankey) */
+  grey:'#CBCED4', /* neutral grey in the charts */
+  g1:'#A5A9B4',   /* time chart, 5 to 9 minutes (darkest grey) */
+  g2:'#BFC1CA',   /* time chart, 10 to 14 minutes */
+  g3:'#D5D8DE',   /* time chart, 15 to 29 minutes */
+  g4:'#EAEBED',   /* time chart, 30 or more (lightest grey) */
+  base:'#CCD0D8', /* hero dots before anything is highlighted */
+  dim:'#E4E4E4'   /* hero dots that are not highlighted */
+};
+Object.entries({'--hi':PAL.c1,'--hi2':PAL.c2,'--dot':PAL.base,'--dim':PAL.dim}).forEach(([k,v])=>document.documentElement.style.setProperty(k,v));
+const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
+const lum=c=>{const f=i=>{const v=parseInt(c.substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(1)+.7152*f(3)+.0722*f(5)};
+const txt=c=>{const L=lum(c);return (L+.05)/(lum('#0d0d0f')+.05)>=1.05/(L+.05)?'#0d0d0f':'#ffffff'}; /* picks dark or white text for any fill */
+/* ===== Dropdown component (menus for the three controls and the Download buttons) ===== */
+const CHEV='<svg width="14" height="9" viewBox="0 0 16 10" fill="none" stroke="#80838a" stroke-width="1.5" aria-hidden="true"><path d="M1 1.5l7 7 7-7"/></svg>';
+const DLI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 18v2h14v-2"/></svg>';
+let openDD=null;
+function closeDD(){if(!openDD)return;openDD.menu.remove();openDD.btn.setAttribute('aria-expanded','false');openDD=null}
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeDD()});
+function dd(wrap,btn,getItems,pick,role){
+  function open(){
+    closeDD();const ul=document.createElement('ul');ul.className='dd-menu'+(wrap.dataset.align==='right'?' right':'');ul.setAttribute('role',role);
+    getItems().forEach(o=>{const li=document.createElement('li');li.setAttribute('role',role==='menu'?'menuitem':'option');li.tabIndex=-1;li.textContent=o.label;if(o.selected)li.setAttribute('aria-selected','true');
+      li.addEventListener('click',e=>{e.stopPropagation();closeDD();btn.focus();pick(o.value)});ul.appendChild(li)});
+    ul.addEventListener('keydown',e=>{const li=[...ul.children],i=li.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'){e.preventDefault();li[Math.min(i+1,li.length-1)].focus()}
+      else if(e.key==='ArrowUp'){e.preventDefault();li[Math.max(i-1,0)].focus()}
+      else if(e.key==='Enter'||e.key===' '){e.preventDefault();document.activeElement.click()}
+      else if(e.key==='Escape'||e.key==='Tab'){closeDD();btn.focus()}});
+    wrap.appendChild(ul);btn.setAttribute('aria-expanded','true');openDD={menu:ul,btn};(ul.querySelector('[aria-selected]')||ul.firstChild).focus();
+  }
+  btn.addEventListener('click',e=>{e.stopPropagation();openDD&&openDD.btn===btn?closeDD():open()});
+  btn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();open()}});
+}
+function mk(sel){
+  const wrap=document.createElement('div');wrap.className='dd';sel.before(wrap);wrap.appendChild(sel);sel.hidden=true;
+  const lab=sel.closest('.field').querySelector('label');lab.id='l-'+sel.id;lab.removeAttribute('for');
+  const btn=document.createElement('button');btn.type='button';btn.className='dd-btn';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-labelledby',lab.id);
+  btn.innerHTML='<span class="dd-v"></span>'+CHEV;wrap.insertBefore(btn,sel);
+  const sync=()=>{btn.firstChild.textContent=sel.options[sel.selectedIndex]?sel.options[sel.selectedIndex].text:''};
+  dd(wrap,btn,()=>[...sel.options].map(o=>({label:o.text,value:o.value,selected:o.value===sel.value})),v=>{sel.value=v;sel.dispatchEvent(new Event('change'));sync()},'listbox');
+  sync();return{sync};
+}
+function act(wrap,items){
+  wrap.dataset.align='right';const btn=document.createElement('button');btn.type='button';btn.className='pill';btn.setAttribute('aria-haspopup','menu');btn.setAttribute('aria-expanded','false');
+  btn.innerHTML='Download'+DLI;wrap.appendChild(btn);dd(wrap,btn,()=>items.map(i=>({label:i[0],value:i[1]})),v=>v(),'menu');
+}
+const ddG=mk(gSel),ddR=mk(rSel),ddC=mk(cSel);
+
+/* ===== Stories: data, charts, motion, downloads ===== */
+const CAFE='Café on the way';
+const BINS=['Under 2','2 to 4','5 to 9','10 to 14','15 to 29','30 or more'],BL=['< 2','2 to 4','5 to 9','10 to 14','15 to 29','> 30'];
+const binN=BINS.map(b=>P.filter(p=>p.min===b).length);
+const isCafe=p=>p.wd===CAFE||p.we===CAFE,tot=p=>p.wsp+p.esp;
+function timeChart(){
+  const bw=780,y=56,bh=34,cols=[PAL.c1,PAL.c2,PAL.g1,PAL.g2,PAL.g3,PAL.g4],n=P.length;
+  let lg='',lx=0,bars='',inn='',out='',cum=0;
+  BINS.forEach((b,i)=>{
+    const c=binN[i],w=c/n*bw,x=cum/n*bw,cx=x+w/2,pct=(c/n*100).toFixed(1)+'%';cum+=c;
+    lg+=`<rect x="${lx}" y="3" width="12" height="12" fill="${cols[i]}"/><text x="${lx+19}" y="14">${b}</text>`;lx+=19+b.length*7.8+24;
+    bars+=`<rect class="seg" tabindex="0" role="img" aria-label="${b} minutes: ${pct}" data-tip="${b} minutes|${pct}" x="${x}" y="${y}" width="${w}" height="${bh}" fill="${cols[i]}"/>`;
+    if(w>=String(c).length*9+12)inn+=`<text x="${cx}" y="${y+bh/2+5}" text-anchor="middle" font-weight="600" fill="${txt(cols[i])}" pointer-events="none">${c}</text>`;
+    else out+=`<line x1="${cx}" x2="${cx}" y1="${y-16}" y2="${y}" stroke="${PAL.grey}" stroke-width="1"/><text x="${cx}" y="${y-22}" text-anchor="middle" font-weight="600">${c}</text>`;
+  });
+  return{w:780,h:140,body:`<g class="sk-lab">${lg}<line x1="0" x2="0" y1="${y-16}" y2="${y+bh+16}" stroke="${PAL.grey}" stroke-width="1.5"/><text x="0" y="${y+bh+34}">0</text><text x="${bw}" y="${y+bh+34}" text-anchor="end">${n}</text>${out}</g><g class="wipe">${bars}${inn}</g>`};
+}
+function sankeyChart(){
+  const L=['Instant','Office machine','Filter or drip at home',CAFE,'Home machine (espresso or pod)'],R=['Instant','Filter or drip at home','Home machine (espresso or pod)',CAFE];
+  const COL={'Instant':PAL.c1,'Office machine':PAL.c2,'Filter or drip at home':PAL.c3,[CAFE]:PAL.c4,'Home machine (espresso or pod)':PAL.c5};
+  const f={},lt={},rt={};P.forEach(p=>{const k=p.wd+'|'+p.we;f[k]=(f[k]||0)+1});
+  L.forEach(n=>lt[n]=P.filter(p=>p.wd===n).length);R.forEach(n=>rt[n]=P.filter(p=>p.we===n).length);
+  const x0=215,x1=775,top=24,gap=8,k=(380-gap*(L.length-1))/P.length,ly={},ry={};
+  let y=top;L.forEach(n=>{ly[n]=y;y+=lt[n]*k+gap});y=top;R.forEach(n=>{ry[n]=y;y+=rt[n]*k+gap});
+  const lo={...ly},ro={...ry},xm=(x0+x1)/2;let flows='',nodes='',labs='',defs='',fi=0;
+  L.forEach(a=>R.forEach(b=>{const n=f[a+'|'+b];if(!n)return;const h=n*k,ya=lo[a],yb=ro[b];lo[a]+=h;ro[b]+=h;
+    const id=fi++;defs+=`<mask id="mk${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="440"><path class="mk" pathLength="1" style="--d:${id*130}ms" d="M${x0},${ya+h/2}C${xm},${ya+h/2} ${xm},${yb+h/2} ${x1},${yb+h/2}" fill="none" stroke="#fff" stroke-width="${h+8}"/></mask>`;
+    flows+=`<path mask="url(#mk${id})" d="M${x0},${ya}C${xm},${ya} ${xm},${yb} ${x1},${yb}L${x1},${yb+h}C${xm},${yb+h} ${xm},${ya+h} ${x0},${ya+h}Z" fill="${COL[a]}" style="mix-blend-mode:multiply"><title>${esc(a)} to ${esc(b)}: ${n}</title></path>`}));
+  L.forEach(n=>{const h=lt[n]*k,m=ly[n]+h/2,[a,b]=n.split(' (');
+    nodes+=`<rect x="${x0-4}" y="${ly[n]}" width="4" height="${h}" fill="#000"/>`;
+    labs+=`<text x="${x0-14}" y="${m+(b?-4:5)}" text-anchor="end" fill="#0d0d0f">${esc(a)} <tspan font-weight="600">${lt[n]}</tspan></text>`+(b?`<text x="${x0-14}" y="${m+15}" text-anchor="end" fill="#0d0d0f">(${esc(b)}</text>`:'')});
+  R.forEach(n=>{const h=rt[n]*k,m=ry[n]+h/2,[a,b]=n.split(' (');
+    nodes+=`<rect x="${x1}" y="${ry[n]}" width="4" height="${h}" fill="#000"/>`;
+    labs+=`<text x="${x1+14}" y="${m+(b?-4:5)}" fill="#0d0d0f"><tspan font-weight="600">${rt[n]}</tspan> ${esc(a)}</text>`+(b?`<text x="${x1+14}" y="${m+15}" fill="#0d0d0f">(${esc(b)}</text>`:'')});
+  const base=top+380+24;
+  labs+=`<text x="${x0-4}" y="${base}" fill="#0d0d0f">Weekday</text><text x="${x1+4}" y="${base}" text-anchor="end" fill="#0d0d0f">Weekend</text>`;
+  return{w:1000,h:440,body:`<defs>${defs}</defs><g class="flows">${flows}</g><g class="sk-lab">${nodes}${labs}</g>`};
+}
+function spendChart(){
+  const W=780,n=P.filter(isCafe).length,all=P.reduce((s,p)=>s+tot(p),0),sh=P.filter(isCafe).reduce((s,p)=>s+tot(p),0)/all,a=n/P.length*W,b=sh*W,pitch=W/P.length;
+  let d='';for(let i=0;i<P.length;i++)d+=`<circle class="tdot" style="--d:${i*35}ms" cx="${pitch*(i+.5)}" cy="78" r="${pitch*.36}" fill="${i<n?PAL.c1:PAL.grey}"/>`;
+  const body=`<defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(PAL.c1,'#ffffff',.78)}"/><stop offset="1" stop-color="${mix(PAL.c2,'#ffffff',.78)}"/></linearGradient></defs>
+<text class="sk-lab" x="0" y="14" font-weight="600">Share of people (n=${P.length})</text>
+<text class="sk-lab" x="0" y="52" fill="${mix(PAL.c1,'#000000',.2)}" font-weight="500">${n} buy café coffee (${(n/P.length*100).toFixed(1)}%)</text><text class="sk-lab" x="${W}" y="52" text-anchor="end" fill="#6b6f76">${P.length-n} never buy café coffee (${((P.length-n)/P.length*100).toFixed(1)}%)</text>${d}
+<g class="wipe"><rect x="0" y="96" width="${W}" height="80" fill="#F3F4F6"/><polygon points="0,96 ${a},96 ${b},176 0,176" fill="url(#spg)"/>
+<rect x="0" y="182" width="${b}" height="34" fill="${PAL.c2}"/><rect x="${b}" y="182" width="${W-b}" height="34" fill="${PAL.grey}"/>
+<text x="0" y="246" fill="${PAL.c2}" font-weight="600">${(sh*100).toFixed(1)}%</text><text x="${W}" y="246" text-anchor="end" font-weight="600">${((1-sh)*100).toFixed(1)}%</text>
+<text x="0" y="280" font-weight="600">Share of total monthly spending</text></g>`;
+  return{w:W,h:296,body};
+}
+/* download helpers */
+const DOWNLOADS_ENABLED=false; /* set to true to switch the real downloads on */
+function save(name,text,type){if(!DOWNLOADS_ENABLED)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+const TH=['speed_convenience','taste_ritual','price','focus','social_habit','sustainability','other_unclassified'];
+const fullCSV=()=>csv([['participant_id','name','age_band','country','daily_context','main_reason',...TH.map(t=>'mentions_'+t),'weekday_coffee_source','weekend_coffee_source','weekday_minutes','weekday_spend_eur_month','weekend_spend_eur_month','monthly_spend_eur','quote'],...P.map(p=>[p.id,p.name,p.age,p.country,p.ctx,p.reason,...TH.map((_,i)=>p.th>>i&1?'Yes':'No'),p.wd,p.we,p.min,p.wsp,p.esp,tot(p),p.quote])]);
+function wrapT(t,max){const o=[];let l='';t.split(' ').forEach(w=>{if((l+' '+w).trim().length>max){o.push(l);l=w}else l=(l+' '+w).trim()});o.push(l);return o}
+function cardSVG(s){
+  const W=1280,H=720,t=wrapT(s.title,50),sy=100+t.length*54+10,top=sy+40;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#fff"/>`+
+  t.map((l,i)=>`<text x="64" y="${100+i*54}" font-family="Lora,Georgia,serif" font-size="44" font-weight="500" fill="#0d0d0f">${esc(l)}</text>`).join('')+
+  `<text x="64" y="${sy}" font-family="Inter,Arial,sans-serif" font-size="22" fill="#55585f">${esc(s.sub)}</text>`+
+  `<svg x="64" y="${top}" width="${W-128}" height="${H-top-70}" viewBox="0 0 ${s.chart.w} ${s.chart.h}" font-family="Inter,Arial,sans-serif" font-size="15" fill="#0d0d0f">${s.chart.body}</svg>`+
+  `<text x="64" y="${H-32}" font-family="Inter,Arial,sans-serif" font-size="14" fill="#80838a">How people decide on their morning coffee · n=${P.length} · Concept, fictional data</text></svg>`;
+}
+/* hover tooltip for the time chart segments: first line the time, second line the percentage in bold */
+const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);
+function showTip(el){
+  const[a,b]=el.dataset.tip.split('|');tip.innerHTML=`${esc(a)}<b>${esc(b)}</b>`;
+  const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,x=Math.min(Math.max(12,r.left+r.width/2-w/2),innerWidth-w-12),y=r.top-h-10>12?r.top-h-10:r.bottom+10;
+  tip.style.transform=`translate(${x}px,${y}px)`;tip.classList.add('on');
+}
+const hideTip=()=>tip.classList.remove('on');
+document.addEventListener('pointerover',e=>{const s=e.target.closest&&e.target.closest('.seg');if(s)showTip(s)});
+document.addEventListener('pointerout',e=>{if(e.target.closest&&e.target.closest('.seg'))hideTip()});
+document.addEventListener('focusin',e=>{if(e.target.classList&&e.target.classList.contains('seg'))showTip(e.target)});
+document.addEventListener('focusout',hideTip);
+addEventListener('scroll',hideTip,{passive:true});
+const ST=[
+ {id:'time',chart:timeChart(),csv:()=>csv([['minutes_bin','people'],...BINS.map((b,i)=>[b,binN[i]])])},
+ {id:'sankey',chart:sankeyChart(),csv:()=>{const f={};P.forEach(p=>{const k=p.wd+'|'+p.we;f[k]=(f[k]||0)+1});return csv([['weekday_source','weekend_source','people'],...Object.entries(f).map(([k,n])=>[...k.split('|'),n])])}},
+ {id:'spend',chart:spendChart(),csv:()=>{const c=P.filter(isCafe),o=P.filter(p=>!isCafe(p)),all=P.reduce((s,p)=>s+tot(p),0),row=(g,a)=>[g,a.length,(a.length/P.length*100).toFixed(1),(a.reduce((s,p)=>s+tot(p),0)/all*100).toFixed(1),Math.round(a.reduce((s,p)=>s+tot(p),0)/a.length)];return csv([['group','people','share_of_people_pct','share_of_spend_pct','avg_monthly_spend_eur'],row('Buys café coffee',c),row('Never buys café coffee',o)])}}
+];
+const cardFile=s=>save('insight-card-'+s.id+'.svg',cardSVG(s),'image/svg+xml');
+ST.forEach(s=>{
+  const sec=$('#s-'+s.id);s.title=sec.querySelector('h2').textContent;s.sub=sec.querySelector('h3').textContent;
+  $('#c-'+s.id).innerHTML=`<svg viewBox="0 0 ${s.chart.w} ${s.chart.h}" font-family="Inter,Arial,sans-serif" font-size="15" fill="#0d0d0f" role="img" aria-label="${esc(s.sub)}">${s.chart.body}</svg>`;
+  act(sec.querySelector('.dl'),[['Insight card (SVG)',()=>cardFile(s)],['Data set (CSV)',()=>save('data-'+s.id+'.csv',s.csv(),'text/csv;charset=utf-8')]]);
+});
+act($('#dd-top'),[['Whole report (PDF)',()=>DOWNLOADS_ENABLED&&print()],['Insight cards (SVG)',()=>ST.forEach((s,i)=>setTimeout(()=>cardFile(s),i*400))],['Full data set (CSV)',()=>save('coffee-study-full-data.csv',fullCSV(),'text/csv;charset=utf-8')]]);
+{const c=P.filter(isCafe),o=P.filter(p=>!isCafe(p)),av=a=>Math.round(a.reduce((s,p)=>s+tot(p),0)/a.length);
+ $('#n-cafe').textContent=c.length;$('#avg-c').textContent=av(c);$('#avg-n').textContent=av(o)}
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.45}):null;
+document.querySelectorAll('.chart').forEach(s=>io?io.observe(s):s.classList.add('in'));
+
+new ResizeObserver(layout).observe(cv);
+buildCompare();out.innerHTML=readoutHTML();out.classList.add('pre');layout();
+/* Intro: dots start grey, then the default selection (speed) lights up. To default to a comparison, set cSel.value='Taste ritual' before the timeout. */
+setTimeout(()=>highlight(true),matchMedia('(prefers-reduced-motion: reduce)').matches?0:900);
+})();
+</script>
+</body>
+</html>
